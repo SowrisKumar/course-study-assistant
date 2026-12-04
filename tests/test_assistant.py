@@ -58,6 +58,14 @@ def make(retriever, llm, **kw):
     ("Give me a short practice quiz about the Bellman equation", "quiz", "Bellman equation"),
     ("hello!", "chitchat", ""),
     ("Hi, what is a GAN?", "answer", "Hi, what is a GAN?"),
+    # topic words that look like request words must survive
+    ("Quiz me on language models", "quiz", "language models"),
+    ("Explain question answering more simply", "simplify", "question answering"),
+    ("Quiz me on simple RNNs", "quiz", "simple RNNs"),
+    ("Quiz me on English to French translation", "quiz", "English to French translation"),
+    ("Explain word embeddings in plain English", "simplify", "word embeddings"),
+    ("Explain the attention mechanism in simple terms", "simplify", "attention mechanism"),
+    ("Can you quiz me?", "quiz", "Can you quiz me?"),
 ])
 def test_route_question(q, mode, query):
     assert route_question(q) == (mode, query)

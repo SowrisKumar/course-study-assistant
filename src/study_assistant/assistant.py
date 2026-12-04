@@ -130,10 +130,21 @@ _SIMPLIFY = re.compile(
     r"\b(simpler|simply|simplify|in simple (terms|words|language)|eli5|explain like i'?m (5|five)|"
     r"plain (english|words|language)|for a beginner|dumb(ed)? (it )?down|easier (way|terms)|layman'?s?)\b", re.I)
 _CHITCHAT = re.compile(r"^\s*(hi|hello|hey|thanks|thank you|thx|bye|good (morning|evening))\b[\s!.?]*$", re.I)
-_FILLER = re.compile(
-    r"\b(can you|could you|please|give me|make( me)?|create|write|generate|i want|a|an|short|quick|"
-    r"quiz|test me|practice|questions?|mcqs?|multiple[- ]choice|explain|in|simple|simpler|simply|simplify|"
-    r"terms|words|language|plain|english|eli5|like i'?m (5|five)|for a beginner|on|about|of|the|topic|me|more|to)\b", re.I)
+# Request words are trimmed only at the start and end of what is left, never from the middle: a word-by-word
+# filter turned "quiz me on language models" into "models" and "question answering" into "answering".
+_LEAD = re.compile(
+    r"^(?:(?:can|could|would) you|please|give me|make me|make|create|write|generate|i want|i'?d like|tell me|"
+    r"explain|a|an|the|some|short|quick|more|practice|me|on|about|of|to|in|for|with|topic)\b[\s,:]*", re.I)
+_TRAIL = re.compile(r"[\s,]*\b(?:a|an|the|more|please|in|for|on|about|of|to|me)$", re.I)
+
+
+def _topic(question: str) -> str:
+    t = re.sub(r"\s+", " ", _SIMPLIFY.sub(" ", _QUIZ.sub(" ", question))).strip(" ?.!,:")
+    prev = None
+    while prev != t:
+        prev = t
+        t = _TRAIL.sub("", _LEAD.sub("", t)).strip(" ?.!,:")
+    return t
 
 
 def route_question(question: str) -> tuple[Mode, str]:
@@ -143,7 +154,7 @@ def route_question(question: str) -> tuple[Mode, str]:
     mode: Mode = "quiz" if _QUIZ.search(question) else "simplify" if _SIMPLIFY.search(question) else "answer"
     if mode == "answer":
         return mode, question
-    topic = re.sub(r"\s+", " ", _FILLER.sub(" ", question)).strip(" ?.!,:")
+    topic = _topic(question)
     return mode, topic if len(topic) >= 3 else question
 
 
